@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Asraf Typing Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+
+body{
+background:#0f2027;
+background:linear-gradient(135deg,#203a43,#2c5364);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.card{
+width:1000px;
+background:white;
+padding:25px;
+border-radius:12px;
+box-shadow:0 20px 40px rgba(0,0,0,0.3);
+display:none;
+}
+
+h1{text-align:center;color:#203a43;margin-bottom:15px;}
+
+input,select,button{
+padding:8px 12px;
+border-radius:6px;
+border:1px solid #ccc;
+}
+
+button{
+background:#203a43;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{background:#162c33;}
+
+.top-bar{
+display:flex;
+justify-content:space-between;
+margin-bottom:10px;
+}
+
+.text-display{
+border:1px solid #ddd;
+padding:10px;
+min-height:90px;
+font-size:18px;
+line-height:28px;
+border-radius:6px;
+}
+
+.correct{color:green;}
+.wrong{color:red;}
+
+.stats{
+display:flex;
+justify-content:space-between;
+margin-top:10px;
+}
+
+#loginBox{
+background:white;
+padding:40px;
+border-radius:12px;
+box-shadow:0 20px 40px rgba(0,0,0,0.3);
+text-align:center;
+}
+
+#recordPage{
+display:none;
+max-height:300px;
+overflow:auto;
+font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginBox">
+<h1>Asraf Typing Pro 🚀</h1>
+<input type="text" id="username" placeholder="Enter Your Name">
+<br><br>
+<button onclick="login()">Login</button>
+</div>
+
+<!-- MAIN APP -->
+<div class="card" id="app">
+
+<h1 id="welcomeUser"></h1>
+
+<div class="top-bar">
+<div>
+📘 Chapter:
+<select id="chapterSelect"></select>
+
+⏳ Minutes:
+<input type="number" id="minuteInput" value="1" min="1" max="30">
+<button onclick="startTest()">Start</button>
+</div>
+
+<div>
+Time Left: <span id="time">0</span>s
+</div>
+</div>
+
+<div class="text-display" id="textDisplay"></div>
+<input type="text" id="inputField" oninput="checkTyping()" disabled style="width:100%;margin-top:8px;">
+
+<div class="stats">
+<div>⚡ WPM: <span id="wpm">0</span></div>
+<div>🎯 Accuracy: <span id="accuracy">100</span>%</div>
+</div>
+
+<br>
+<button onclick="goHome()">🏠 Home</button>
+<button onclick="showRecords()">📊 Check Records</button>
+<button onclick="logout()">🔙 Back (Logout)</button>
+
+<div id="recordPage"></div>
+
+</div>
+
+<script>
+
+let currentUser="";
+let currentSentence="";
+let timer=0;
+let interval=null;
+let totalTyped=0;
+
+// 20 Chapters with 200+ sentences auto generate
+let chapters={};
+for(let c=1;c<=20;c++){
+chapters["Chapter "+c]=[];
+for(let i=1;i<=220;i++){
+chapters["Chapter "+c].push("This is practice sentence number "+i+" of Chapter "+c+".");
+}
+}
+
+// Load chapter dropdown
+const chapterSelect=document.getElementById("chapterSelect");
+for(let ch in chapters){
+let opt=document.createElement("option");
+opt.value=ch;
+opt.textContent=ch;
+chapterSelect.appendChild(opt);
+}
+
+// Enter key login
+document.getElementById("username").addEventListener("keypress",function(e){
+if(e.key==="Enter") login();
+});
+
+function login(){
+let name=document.getElementById("username").value.trim();
+if(name===""){alert("Enter your name");return;}
+currentUser=name;
+document.getElementById("loginBox").style.display="none";
+document.getElementById("app").style.display="block";
+document.getElementById("welcomeUser").innerText="Hello "+name+" 👋";
+}
+
+function logout(){
+document.getElementById("app").style.display="none";
+document.getElementById("loginBox").style.display="block";
+document.getElementById("username").value="";
+}
+
+function goHome(){
+location.reload(); // full reset
+}
+
+function getRandomSentence(){
+let ch=chapterSelect.value;
+let list=chapters[ch];
+return list[Math.floor(Math.random()*list.length)];
+}
+
+function loadSentence(){
+currentSentence=getRandomSentence();
+let display=document.getElementById("textDisplay");
+display.innerHTML="";
+currentSentence.split("").forEach(char=>{
+let span=document.createElement("span");
+span.innerText=char;
+display.appendChild(span);
+});
+}
+
+function startTest(){
+let minutes=parseInt(document.getElementById("minuteInput").value);
+if(!minutes){alert("Enter valid time");return;}
+
+timer=minutes*60;
+document.getElementById("time").innerText=timer;
+document.getElementById("inputField").disabled=false;
+document.getElementById("inputField").value="";
+totalTyped=0;
+
+loadSentence();
+
+clearInterval(interval);
+interval=setInterval(()=>{
+timer--;
+document.getElementById("time").innerText=timer;
+
+if(timer<=0){
+clearInterval(interval);
+document.getElementById("inputField").disabled=true;
+saveRecord();
+alert("Time Finished!");
+}
+},1000);
+}
+
+function checkTyping(){
+let input=document.getElementById("inputField").value;
+let spans=document.querySelectorAll("#textDisplay span");
+let correct=0;
+
+spans.forEach((span,i)=>{
+let char=input[i];
+if(char==null){
+span.classList.remove("correct","wrong");
+}
+else if(char===span.innerText){
+span.classList.add("correct");
+span.classList.remove("wrong");
+correct++;
+}
+else{
+span.classList.add("wrong");
+span.classList.remove("correct");
+}
+});
+
+if(input===currentSentence){
+totalTyped+=input.length;
+document.getElementById("inputField").value="";
+loadSentence();
+}
+
+let timePassed=(parseInt(document.getElementById("minuteInput").value)*60 - timer);
+let words=totalTyped/5;
+let wpm=Math.round(words/(timePassed/60));
+if(!isFinite(wpm))wpm=0;
+document.getElementById("wpm").innerText=wpm;
+
+let accuracy=Math.round((correct/input.length)*100);
+if(!isFinite(accuracy))accuracy=100;
+document.getElementById("accuracy").innerText=accuracy;
+}
+
+function saveRecord(){
+let record={
+name:currentUser,
+chapter:chapterSelect.value,
+date:new Date().toLocaleString(),
+wpm:document.getElementById("wpm").innerText,
+accuracy:document.getElementById("accuracy").innerText
+};
+
+let records=JSON.parse(localStorage.getItem("typingRecords"))||[];
+records.push(record);
+localStorage.setItem("typingRecords",JSON.stringify(records));
+}
+
+function showRecords(){
+let records=JSON.parse(localStorage.getItem("typingRecords"))||[];
+let html="<h3>All Records</h3>";
+
+records.forEach((r,i)=>{
+html+=`<div>
+${i+1}. 👤 ${r.name} | 📘 ${r.chapter} | ⚡ ${r.wpm} WPM | 🎯 ${r.accuracy}% | 📅 ${r.date}
+<button onclick="deleteRecord(${i})">Delete</button>
+</div><hr>`;
+});
+
+document.getElementById("recordPage").innerHTML=html;
+document.getElementById("recordPage").style.display="block";
+}
+
+function deleteRecord(index){
+let records=JSON.parse(localStorage.getItem("typingRecords"))||[];
+records.splice(index,1);
+localStorage.setItem("typingRecords",JSON.stringify(records));
+showRecords();
+}
+
+</script>
+</body>
+</html>
